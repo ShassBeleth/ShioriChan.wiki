@@ -1,5 +1,5 @@
 # run.csx  
-```
+``` csharp
 using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -12,7 +12,7 @@ public static async Task Run(
     
 	log.Info( "Messaging Api Push Enqueue Trigger Start" );
 
-	string accessToken = "y4JLOYuiL2LHi2ruLwpdexW/4YFLMucYJfZ9RZa0UloOjh8wJT8vgisfypNPa1KDiilFEPbYFGA+W0QMH2jJg/3UeOPThUr64G+sQA4HOjw2OusXrSSyfmyFdMjU4zPH5uKr/GtyR1XRroiCPJ9/tQdB04t89/1O/w1cDnyilFU=";
+	string accessToken = "ここにチャンネルアクセストークン";
 
 	StringContent content = new StringContent( requestBody );
 	content.Headers.ContentType = new MediaTypeHeaderValue( "application/json" );
@@ -55,5 +55,34 @@ public static async Task Run(
 
 	log.Info( "Messaging Api Push Enqueue Trigger End" );
 
+}
+```
+
+# function.json
+``` json
+{
+  "bindings": [
+    {
+      "name": "requestBody",
+      "type": "queueTrigger",
+      "direction": "in",
+      "queueName": "messaging-api-push-queue",
+      "connection": "shiorichanstorage_STORAGE"
+    }
+  ],
+  "disabled": false
+}
+```
+
+# テストコード
+```
+{
+    "to": "userIdまたはgroupIdまたはroomId",
+    "messages":[
+        {
+            "type":"text",
+            "text":"push test"
+        }
+    ]
 }
 ```
