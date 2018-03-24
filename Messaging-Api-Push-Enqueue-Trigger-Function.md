@@ -1,3 +1,6 @@
+# 概要  
+shiorichanstorageのmessaging-api-push-queueにRequest BodyのJson文字列を追加するとプッシュ通知される
+
 # run.csx  
 ``` csharp
 using System;
