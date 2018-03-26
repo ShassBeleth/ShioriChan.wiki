@@ -13,9 +13,21 @@ public static void Run(
  
     log.Info( "Messaging Api Rich Menu Enqueue Trigger Function Start" );
 
+    // 指定のユーザに紐づいているRichMenuIdを取得する
+    string alreadyAssociatedId = null;
+    {
 
+    }
 
+    // 既にリッチメニューを表示している状態であれば削除
+    if( true ){
 
+    }
+
+    // 指定のメニューを指定のユーザに紐づけ直す
+    {
+
+    }
 
     log.Info( "Messaging Api Rich Menu Enqueue Trigger Function End" );
 
