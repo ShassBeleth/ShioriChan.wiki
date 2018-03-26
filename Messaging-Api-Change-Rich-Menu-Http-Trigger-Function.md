@@ -1,62 +1,24 @@
 # 概要  
-shiorichanstorageのmessaging-api-push-queueにRequest BodyのJson文字列を追加するとプッシュ通知される
+全リッチメニューを更新する  
 
 # run.csx  
 ``` csharp
-using System;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Threading.Tasks;
+using System.Net;
+using Newtonsoft.Json.Linq;
 
-public static async Task Run(
-    string requestBody ,
+public static async Task<HttpResponseMessage> Run(
+    HttpRequestMessage request , 
     TraceWriter log
 ){
-    
-	log.Info( "Messaging Api Push Enqueue Trigger Start" );
 
-	string accessToken = "ここにチャンネルアクセストークン";
+    log.Info( "Messaging Api Change Rich Menu Http Trigger Start" );
 
-	StringContent content = new StringContent( requestBody );
-	content.Headers.ContentType = new MediaTypeHeaderValue( "application/json" );
 
-	HttpClient client = new HttpClient();
-	client.DefaultRequestHeaders.Accept.Add( 
-		new MediaTypeWithQualityHeaderValue( "application/json" ) 
-	);
-	client.DefaultRequestHeaders.Add( 
-		"Authorization" ,
-		"Bearer " + accessToken
-	);
 
-	try {
 
-		HttpResponseMessage response = 
-			await client.PostAsync( 
-				"https://api.line.me/v2/bot/message/push" , 
-				content 
-			).ConfigureAwait( false );
-		
-		string result = await response?.Content.ReadAsStringAsync();
-		log.Info( "Messaging Api Push Enqueue Trigger Function Result is : " + result );
-		response.Dispose();
-		client.Dispose();
+    log.Info( "Messaging Api Change Rich Menu Http Trigger End" );
+    return request.CreateResponse( HttpStatusCode.OK , "" );
 
-	}
-	catch( ArgumentNullException ex ) {
-		log.Error( "Messaging Api Push Enqueue Trigger is Argument Null Exception : " + ex.Message );
-		client.Dispose();
-	}
-	catch( HttpRequestException ex ) {
-		log.Error( "Messaging Api Push Enqueue Trigger is Http Request Exception : " + ex.Message );
-		client.Dispose();
-	}
-	catch( Exception ex ) {
-		log.Error( "Messaging Api Push Enqueue Trigger is Unexpected Exception : " + ex.Message );
-		client.Dispose();
-	}
-
-	log.Info( "Messaging Api Push Enqueue Trigger End" );
 
 }
 ```
@@ -66,26 +28,38 @@ public static async Task Run(
 {
   "bindings": [
     {
-      "name": "requestBody",
-      "type": "queueTrigger",
+      "authLevel": "anonymous",
+      "name": "request",
+      "type": "httpTrigger",
       "direction": "in",
-      "queueName": "messaging-api-push-queue",
-      "connection": "shiorichanstorage_STORAGE"
+      "methods": [
+        "get"
+      ]
+    },
+    {
+      "name": "$return",
+      "type": "http",
+      "direction": "out"
     }
   ],
   "disabled": false
 }
 ```
 
-# テストコード
+# project.json
 ```
 {
-    "to": "userIdまたはgroupIdまたはroomId",
-    "messages":[
-        {
-            "type":"text",
-            "text":"push test"
-        }
-    ]
+ "frameworks": {
+   "net46":{
+     "dependencies": {
+       "Newtonsoft.Json": "11.0.1"
+     }
+   }
+ }
 }
+```
+
+# テストコード
+```
+{}
 ```
