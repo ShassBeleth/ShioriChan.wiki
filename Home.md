@@ -56,10 +56,10 @@ public static async Task<HttpResponseMessage> Run(
                     message[ "text" ] = 
                         "幹事の人や旅館の連絡先はこちら♪\n" +
                         "＝幹事＝\n"+
-                        "080-1622-1323\n"+
-                        "080-1622-1323\n"+
+                        "080-0000-0000\n"+
+                        "080-0000-0000\n"+
                         "＝旅館＝\n"+
-                        "080-1622-1323"; 
+                        "080-0000-0000"; 
 
                     messages.Add( message );
 
