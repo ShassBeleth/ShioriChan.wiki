@@ -13,9 +13,10 @@ public static async Task Run(
     TraceWriter log
 ){
     
-	log.Info( "Messaging Api Reply Enqueue Trigger Function Start" );
+	log.Info( "Start" );
+	log.Info( "Request Body is " + requestBody );
 
-	string accessToken = "ここにチャンネルアクセストークン";
+	string accessToken = "xxx";
 
 	StringContent content = new StringContent( requestBody );
 	content.Headers.ContentType = new MediaTypeHeaderValue( "application/json" );
@@ -33,33 +34,33 @@ public static async Task Run(
 
 		HttpResponseMessage response = 
 			await client.PostAsync( 
-				"https://api.line.me/v2/bot/message/reply" , 
+				"https://api.line.me/v2/bot/message/reply" ,
 				content 
 			).ConfigureAwait( false );
 		
 		string result = await response?.Content.ReadAsStringAsync();
-		log.Info( "Messaging Api Reply Enqueue Trigger Function Result is : " + result );
+		log.Info( "Result is : " + result );
 		response.Dispose();
 		client.Dispose();
 
 	}
 	catch( ArgumentNullException ex ) {
-		log.Error( "Messaging Api Reply Enqueue Trigger Function is Argument Null Exception : " + ex.Message );
+		log.Error( "Argument Null Exception : " + ex.Message );
 		client.Dispose();
 	}
 	catch( HttpRequestException ex ) {
-		log.Error( "Messaging Api Reply Enqueue Trigger Function is Http Request Exception : " + ex.Message );
+		log.Error( "Http Request Exception : " + ex.Message );
 		client.Dispose();
 	}
 	catch( Exception ex ) {
-		log.Error( "Messaging Api Reply Enqueue Trigger Function is Unexpected Exception : " + ex.Message );
+		log.Error( "Unexpected Exception : " + ex.Message );
 		client.Dispose();
 	}
 
-	log.Info( "Messaging Api Reply Enqueue Trigger Function End" );
+	log.Info( "End" );
 
 }
-```
+ ```
 
 # function.json
 ``` json
