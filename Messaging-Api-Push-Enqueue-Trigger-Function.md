@@ -13,9 +13,9 @@ public static async Task Run(
     TraceWriter log
 ){
     
-	log.Info( "Messaging Api Push Enqueue Trigger Start" );
+	log.Info( "Start" );
 
-	string accessToken = "ここにチャンネルアクセストークン";
+	string accessToken = "y4JLOYuiL2LHi2ruLwpdexW/4YFLMucYJfZ9RZa0UloOjh8wJT8vgisfypNPa1KDiilFEPbYFGA+W0QMH2jJg/3UeOPThUr64G+sQA4HOjw2OusXrSSyfmyFdMjU4zPH5uKr/GtyR1XRroiCPJ9/tQdB04t89/1O/w1cDnyilFU=";
 
 	StringContent content = new StringContent( requestBody );
 	content.Headers.ContentType = new MediaTypeHeaderValue( "application/json" );
@@ -38,25 +38,25 @@ public static async Task Run(
 			).ConfigureAwait( false );
 		
 		string result = await response?.Content.ReadAsStringAsync();
-		log.Info( "Messaging Api Push Enqueue Trigger Function Result is : " + result );
+		log.Info( "Result is : " + result );
 		response.Dispose();
 		client.Dispose();
 
 	}
 	catch( ArgumentNullException ex ) {
-		log.Error( "Messaging Api Push Enqueue Trigger is Argument Null Exception : " + ex.Message );
+		log.Error( "Argument Null Exception : " + ex.Message );
 		client.Dispose();
 	}
 	catch( HttpRequestException ex ) {
-		log.Error( "Messaging Api Push Enqueue Trigger is Http Request Exception : " + ex.Message );
+		log.Error( "Http Request Exception : " + ex.Message );
 		client.Dispose();
 	}
 	catch( Exception ex ) {
-		log.Error( "Messaging Api Push Enqueue Trigger is Unexpected Exception : " + ex.Message );
+		log.Error( "Unexpected Exception : " + ex.Message );
 		client.Dispose();
 	}
 
-	log.Info( "Messaging Api Push Enqueue Trigger End" );
+	log.Info( "End" );
 
 }
 ```
