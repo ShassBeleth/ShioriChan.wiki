@@ -14,22 +14,22 @@ public static async Task Run(
     TraceWriter log
 ){
  
-    log.Info( "Messaging Api Rich Menu Enqueue Trigger Function Start" );
+    log.Info( "Start" );
 
     // userIdとmenuIdを取得
     string userId = null;
     string menuName = null;
     {
-        log.Info( "item is " + item );
+        log.Info( "Item is " + item );
         JObject parameter = JObject.Parse( item );
         userId = (string)parameter[ "userId" ];
         menuName = (string)parameter[ "menuName" ];
-        log.Info( "user id is " + userId );
-        log.Info( "menu name is " + menuName );
+        log.Info( "User Id is " + userId );
+        log.Info( "Menu Name is " + menuName );
     }
 
     // チャンネルアクセストークン
-    string accessToken = "xxxxxxxxxxxxx";
+    string accessToken = "xxx";
 
     // 指定のユーザに紐づいているRichMenuIdを取得する
     string alreadyAssociatedId = null;
@@ -71,7 +71,7 @@ public static async Task Run(
         }
 
     }
-    
+
     // アップロードされたリッチメニュー一覧を取得する
     JObject richMenus = new JObject();
     {
@@ -119,7 +119,7 @@ public static async Task Run(
             if( menuName.Equals( (string)richMenu[ "name" ] ) )
                 richMenuId = (string)richMenu[ "richMenuId" ];
         }
-        log.Info( "rich menu id is " + richMenuId );
+        log.Info( "Rich Menu Id is " + richMenuId );
     }
 
     // 指定のメニューを指定のユーザに紐づけ直す
@@ -161,7 +161,7 @@ public static async Task Run(
 
     }
 
-    log.Info( "Messaging Api Rich Menu Enqueue Trigger Function End" );
+    log.Info( "End" );
 
 }
 ```
