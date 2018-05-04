@@ -14,6 +14,7 @@ public static async Task Run(
 ){
     
 	log.Info( "Start" );
+        log.Info( "Request Body is " + requestBody );
 
 	string accessToken = "xxx";
 
