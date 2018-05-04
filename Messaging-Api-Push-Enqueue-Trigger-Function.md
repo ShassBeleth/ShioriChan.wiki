@@ -15,7 +15,7 @@ public static async Task Run(
     
 	log.Info( "Start" );
 
-	string accessToken = "y4JLOYuiL2LHi2ruLwpdexW/4YFLMucYJfZ9RZa0UloOjh8wJT8vgisfypNPa1KDiilFEPbYFGA+W0QMH2jJg/3UeOPThUr64G+sQA4HOjw2OusXrSSyfmyFdMjU4zPH5uKr/GtyR1XRroiCPJ9/tQdB04t89/1O/w1cDnyilFU=";
+	string accessToken = "xxx";
 
 	StringContent content = new StringContent( requestBody );
 	content.Headers.ContentType = new MediaTypeHeaderValue( "application/json" );
