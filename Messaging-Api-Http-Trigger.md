@@ -156,10 +156,9 @@ public static async Task<HttpResponseMessage> Run(
                 // メイン-部屋
                 case "main-room": {
 
-                    // 部屋番号
+                    // TODO userIdからわかる自分の部屋番号(roomNumber)と同じ部屋のメンバー(members)を取得
+                    string userId = firstEvent[ "source" ][ "userId" ].ToString();
                     string roomNumber = "202号室";
-
-                    // 自分と同じ部屋のメンバーを取得
                     List<string> members = new List<string>(){
                         "user1" ,
                         "user2" ,
@@ -170,7 +169,7 @@ public static async Task<HttpResponseMessage> Run(
                     };
                     members.Add( "フロント" );
 
-                    // 鍵を持ってる人 nullならフロント
+                    // TODO roomNumberよりわかるメンバーのうち鍵を持っている人の名前を取得 取得できなかった場合はnull(フロント)
                     string memberHasKey = "user1";
 
                     JObject replyRequestBody = new JObject();
@@ -220,7 +219,7 @@ public static async Task<HttpResponseMessage> Run(
                                 action[ "type" ] = "postback";
                                 action[ "label" ] = members[ j ];
                                 action[ "displayText" ] = members[ j ] + "がカギを持ってます";
-                                action[ "data" ] = "changeHasKey=" + members[j];
+                                action[ "data" ] = "changeHasKey=" + members[j] + "&roomNumber=" + roomNumber;
                                 actions.Add( action );
                             }
                             column[ "actions" ] = actions;
@@ -242,9 +241,39 @@ public static async Task<HttpResponseMessage> Run(
                 }
 
                 // メイン-管理
-                case "main-admin":
-                    break;
+                case "main-admin":{
 
+                    // TODO 管理者かどうか確認
+                    string userId = firstEvent[ "source" ][ "userId" ].ToString();
+                    bool isAdmin = false;
+
+                    // 管理者の場合メニュー変更
+                    if( isAdmin ){
+                        // JObject queueItem = new JObject();
+                        // queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
+                        // queueItem[ "menuName" ] = "Schedule Menu";
+                        // messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                    }
+                    // 管理者でない場合はエラーリプ
+                    else {
+                        JObject replyRequestBody = new JObject();
+                        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                        JArray messages = new JArray();
+                        {
+                            JObject firstMessage = new JObject();
+                            firstMessage[ "type" ] = "text";
+                            firstMessage[ "text" ] = "ごめんなさい！＞＜\n事前に管理者登録している人しか\nこのメニューは選択できません！";
+                            messages.Add( firstMessage );
+
+                        }
+                        replyRequestBody[ "messages" ] = messages;
+                        log.Info( messages.ToString() );
+                        messagingApiReplyQueue.Add( replyRequestBody.ToString() );
+                    }
+
+                    break;
+                }
+                
                 // メイン-スケジュール
                 case "main-schedule":{
                     JObject queueItem = new JObject();
@@ -256,18 +285,22 @@ public static async Task<HttpResponseMessage> Run(
 
                 // マップ-出発について
                 case "map-departure":
+                    // TODO ここ
                     break;
 
                 // マップ-観光地について
                 case "map-touristSpot":
+                    // TODO ここ
                     break;
 
                 // マップ-旅館について
                 case "map-hotel":
+                    // TODO ここ
                     break;
 
                 // マップ-館内について
                 case "map-inHotel":
+                    // TODO ここ
                     break;
 
                 // マップ-戻る
@@ -280,16 +313,163 @@ public static async Task<HttpResponseMessage> Run(
                 }
 
                 // スケジュール-全体について
-                case "schedule-overall":
+                case "schedule-overall": {
+
+                    JObject replyRequestBody = new JObject();
+                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                    JArray messages = new JArray();
+                    {
+                        JObject firstMessage = new JObject();
+                        firstMessage[ "type" ] = "template";
+                        firstMessage[ "altText" ] = "全体スケジュール";
+                        
+                        JObject template = new JObject();
+                        template[ "type" ] = "confirm";
+                        template[ "text" ] = "下から日付を選んでください\n一日のスケジュールを表示します";
+
+                        JArray actions = new JArray();
+
+                        JObject firstAction = new JObject();
+                        firstAction[ "type" ] = "postback";
+                        firstAction[ "label" ] = "1日目"; 
+                        firstAction[ "displayText" ] = "1日目";
+                        firstAction[ "data" ] = "firstSchedule";
+                        actions.Add( firstAction );
+
+                        JObject secondAction = new JObject();
+                        secondAction[ "type" ] = "postback";
+                        secondAction[ "label" ] = "2日目"; 
+                        secondAction[ "displayText" ] = "2日目";
+                        secondAction[ "data" ] = "secondSchedule";
+                        actions.Add( secondAction );
+
+                        template[ "actions" ] = actions;
+                        firstMessage[ "template" ] = template;
+
+                        messages.Add( firstMessage );
+
+                    }
+                    replyRequestBody[ "messages" ] = messages;
+                    log.Info( messages.ToString() );
+                    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
+
                     break;
+                }
+
+                // 1日目の全体スケジュール表示
+                case "firstSchedule" : {
+                    
+                    // 1日目スケジュール表示
+                    JObject replyRequestBody = new JObject();
+                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+
+                    JArray messages = new JArray();
+
+                    // firstMessage作成
+                    {
+
+                        // TODO DBより時間とイベント名を取得
+                        List<List<string>> events = new List<List<string>>(){
+                            new List<string>(){ "10:30" , "名古屋出発" } ,
+                            new List<string>(){ "11:00" , "SA到着" }
+                        };
+
+                        JObject firstMessage = new JObject();
+                        firstMessage[ "type" ] = "text";
+                        firstMessage[ "text" ] = "";
+                        for( int i = 0 ; i < events.Count ; i++ ){
+                            firstMessage[ "text" ] += events[i][0] + "～ " + events[i][1] + "\n";
+                        }
+                        messages.Add( firstMessage );
+                    }
+
+                    replyRequestBody[ "messages" ] = messages;
+                    log.Info( messages.ToString() );
+                    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
+
+                    break;
+                }
+
+                // 2日目の全体スケジュール表示
+                case "secondSchedule" : {
+                    // 2日目スケジュール表示
+                    JObject replyRequestBody = new JObject();
+                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+
+                    JArray messages = new JArray();
+
+                    // firstMessage作成
+                    {
+
+                        // TODO DBより時間とイベント名を取得
+                        List<List<string>> events = new List<List<string>>(){
+                            new List<string>(){ "10:30" , "名古屋出発" } ,
+                            new List<string>(){ "11:00" , "SA到着" }
+                        };
+
+                        JObject firstMessage作成 = new JObject();
+                        firstMessage作成[ "type" ] = "text";
+                        firstMessage作成[ "text" ] = "";
+                        for( int i = 0 ; i < events.Count ; i++ ){
+                            firstMessage作成[ "text" ] += events[i][0] + "～ " + events[i][1] + "\n";
+                        }
+                        messages.Add( firstMessage作成 );
+                    }
+
+                    replyRequestBody[ "messages" ] = messages;
+                    log.Info( messages.ToString() );
+                    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
+
+                    break;
+                }
 
                 // スケジュール-集合について
                 case "schedule-gather":
+                    // TODO ここ
                     break;
 
                 // スケジュール-参加者について
-                case "schedule-participant":
+                case "schedule-participant":{
+
+                    // 参加者一覧表示
+                    JObject replyRequestBody = new JObject();
+                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+
+                    JArray messages = new JArray();
+
+                    // firstMessage作成
+                    {
+                        JObject firstMessage = new JObject();
+                        firstMessage[ "type" ] = "text";
+                        firstMessage[ "text" ] = 
+                            "参加者の一覧を表示します";
+                        messages.Add( firstMessage );
+                    }
+                    // secondMessage作成
+                    {
+
+                        // TODO DBより参加者の名前とイベントを取得
+                        List<List<string>> members = new List<List<string>>(){
+                            new List<string>(){ "田中太郎" , "A" , "b" } ,
+                            new List<string>(){ "佐藤次郎" , "B" , "c" } ,
+                            new List<string>(){ "鈴木三郎" , "A" , "a" }
+                        };
+
+                        JObject secondMessage = new JObject();
+                        secondMessage[ "type" ] = "text";
+                        secondMessage[ "text" ] = "";
+                        for( int i = 0 ; i < members.Count ; i++ ){
+                            secondMessage[ "text" ] += members[i][0] + " 1日目:" + members[i][1] + " 2日目:" + members[i][2] + "\n";
+                        }
+                        messages.Add( secondMessage );
+                    }
+
+                    replyRequestBody[ "messages" ] = messages;
+                    log.Info( messages.ToString() );
+                    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
+
                     break;
+                }
 
                 // スケジュール-戻る
                 case "schedule-back":{
@@ -303,7 +483,7 @@ public static async Task<HttpResponseMessage> Run(
                 default:
 
                     // 名前選択(行数決定時)
-                    if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "selectedHead" ) ){
+                    if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "selectedHead" ) ){ 
                         
                         // 名前選択
                         JObject replyRequestBody = new JObject();
@@ -322,7 +502,6 @@ public static async Task<HttpResponseMessage> Run(
                         }
                         // secondMessage作成
                         {
-
 
                             // TODO selectedHeadからユーザ名一覧を取得する
                             string selectedHead = firstEvent[ "postback" ][ "data" ].ToString().Substring( "selectedHead=".Length );
@@ -382,6 +561,7 @@ public static async Task<HttpResponseMessage> Run(
                         messagingApiReplyQueue.Add( replyRequestBody.ToString() );
 
                     }
+
                     // 名前決定
                     else if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "decideUserName" ) ){
 
@@ -417,14 +597,43 @@ public static async Task<HttpResponseMessage> Run(
                         messagingApiRichMenuQueue.Add( queueItem.ToString() );
 
                     }
+
                     // 鍵を持っている人を変更時
                     else if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "changeHasKey" ) ){
 
+                        string[] keyValues = firstEvent[ "postback" ][ "data" ].ToString().Split( '&' );
+                        string userName = keyValues[0].Substring( "changeHasKey=".Length );
+                        string roomNumber = keyValues[1].Substring( "roomNumber=".Length );
+
+                        // TODO roomNumberが同じユーザの鍵を持っているフラグをすべて消す
+
+                        if( !"フロント".Equals( userName ) ){
+                            // TODO userNameからわかるユーザの鍵を持っているフラグを立てる
+                        }
+
+                        JObject replyRequestBody = new JObject();
+                        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+
+                        JArray messages = new JArray();
+
+                        // firstMessage作成
+                        {
+                            JObject firstMessage = new JObject();
+                            firstMessage[ "type" ] = "text";
+                            firstMessage[ "text" ] = 
+                                userName + "さんがカギを持ってるんですね！\n" +
+                                "承知しました！";
+                            messages.Add( firstMessage );
+                        }
+
+                        replyRequestBody[ "messages" ] = messages;
+                        log.Info( messages.ToString() );
+                        messagingApiReplyQueue.Add( replyRequestBody.ToString() );
+
                     }
+
                     else {
-
-                    log.Info( "Postback Data is " + firstEvent[ "postback" ][ "data" ].ToString() );
-
+                        log.Info( "Postback Data is " + firstEvent[ "postback" ][ "data" ].ToString() );
                     }
 
                     break;
@@ -434,29 +643,6 @@ public static async Task<HttpResponseMessage> Run(
         break;
 
     }
-
-    
-
-    // リプライ通知サンプル
-    /*
-    JObject replyRequestBody = new JObject();
-    {
-        JArray events = (JArray)requestBody[ "events" ];
-        JObject firstEvent = (JObject)events[0];
-        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
-
-        JArray messages = new JArray();
-
-        JObject firstMessage = new JObject();
-        firstMessage[ "type" ] = "text";
-        firstMessage[ "text" ] = "reply Test";
-        messages.Add( firstMessage );
-
-        replyRequestBody[ "messages" ] = messages;
-
-    }
-    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
-    */
     
     // Push通知サンプル
     //messagingApiPushQueue.Add( "{\"to\":\"Ua91edcc36c10af6545f958ccb295cbe5\",\"messages\":[{\"type\":\"text\",\"text\":\"push test!\"}]}" );
