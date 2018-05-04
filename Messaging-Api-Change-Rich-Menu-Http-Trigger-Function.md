@@ -17,7 +17,7 @@ public static async Task<HttpResponseMessage> Run(
     log.Info( "Messaging Api Change Rich Menu Http Trigger Start" );
 
     // チャンネルアクセストークン
-    string accessToken = "xxxxx";
+    string accessToken = "xxx";
 
     // アップロードされたリッチメニュー一覧を取得する
     JObject richMenus = new JObject();
@@ -116,7 +116,7 @@ public static async Task<HttpResponseMessage> Run(
     JObject requestBody = new JObject();
     {
         requestBody[ "selected" ] = false;
-        requestBody[ "chatBarText" ] = "メニューを開きましょう！";
+        requestBody[ "chatBarText" ] = "メニューを開く";
 
         JObject size = new JObject();
         size[ "width" ] = 2500;
