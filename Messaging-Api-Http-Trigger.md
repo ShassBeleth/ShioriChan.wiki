@@ -6,36 +6,45 @@ public static async Task<HttpResponseMessage> Run(
     HttpRequestMessage request ,
     ICollector<string> messagingApiReplyQueue ,
     ICollector<string> messagingApiPushQueue ,
-    ICollector<string> messagingApiRichMenuQueue ,
+    ICollector<string> changeMenuQueue ,
+    ICollector<string> replyContactQueue ,
+    ICollector<string> showRoomMemberQueue ,
+    ICollector<string> changeHavingKeyUserQueue ,
     TraceWriter log
 ){
 
     log.Info( "Messaging Api Http Trigger Start" );
 
-    // Request Body取得
-    JObject requestBody = null;
-    {
+    // RequestBodyより必要項目を取得
+    string replyToken = null;
+    string eventType = null;
+    string userId = null;
+    string postbackData = null;
+    {    
         string content = await request.Content.ReadAsStringAsync();
-        requestBody = JObject.Parse( content );
-    }
-	log.Info( "Messaging Api Http Trigger Request Body is " + requestBody.ToString() );
-
-    // events取得
-    JObject firstEvent = null;
-    {
+        JObject requestBody = JObject.Parse( content );
+    	log.Info( "Messaging Api Http Trigger Request Body is " + requestBody.ToString() );
+    
         JArray events = (JArray)requestBody[ "events" ];
-        firstEvent = (JObject)events[ 0 ];
+        JObject firstEvent = (JObject)events[ 0 ];
+    
+        replyToken = firstEvent[ "replyToken" ].ToString();
+        eventType = firstEvent[ "type" ].ToString();
+        userId = firstEvent[ "source" ][ "userId" ].ToString();
+        postbackData = "postback".Equals( eventType ) ? firstEvent[ "postback" ][ "data" ].ToString() : null;
     }
 
     // type別に分岐
-    switch( firstEvent[ "type" ].ToString() ){
+    switch( eventType ){
 
         // ユーザ追加
         case "follow": {
+            
+            // TODO ここ分離
 
             // 名前選択
             JObject replyRequestBody = new JObject();
-            replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+            replyRequestBody[ "replyToken" ] = replyToken;
 
             JArray messages = new JArray();
 
@@ -115,149 +124,54 @@ public static async Task<HttpResponseMessage> Run(
 
         // postback
         case "postback":
-            switch( firstEvent[ "postback" ][ "data" ].ToString() ){
+            switch( postbackData ){
 
                 // メイン-連絡
                 case "main-contact": {
-
-                    JObject replyRequestBody = new JObject();
-                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
-
-                    JArray messages = new JArray();
-
-                    JObject message = new JObject();
-                    message[ "type" ] = "text";
-                    message[ "text" ] = 
-                        "幹事の人や旅館の連絡先はこちら♪\n" +
-                        "＝幹事＝\n"+
-                        "080-1622-1323\n"+
-                        "080-1622-1323\n"+
-                        "＝旅館＝\n"+
-                        "080-1622-1323"; 
-
-                    messages.Add( message );
-
-					replyRequestBody[ "messages" ] = messages;
-                    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
-
+                    log.Info( "Reply Contact Start" );
+                    replyContactQueue.Add( replyToken );
                     break;
-
                 }
 
                 // メイン-地図
                 case "main-map": {
-                    JObject queueItem = new JObject();
-                    queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
-                    queueItem[ "menuName" ] = "Map Menu";
-                    messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                    log.Info( "Change Menu Map Start" );
+                    JObject item = new JObject();
+                    item[ "userId" ] = userId;
+                    item[ "menuName" ] = "Map Menu";
+                    changeMenuQueue.Add( item.ToString() );
                     break;
                 }
 
                 // メイン-部屋
                 case "main-room": {
-
-                    // TODO userIdからわかる自分の部屋番号(roomNumber)と同じ部屋のメンバー(members)を取得
-                    string userId = firstEvent[ "source" ][ "userId" ].ToString();
-                    string roomNumber = "202号室";
-                    List<string> members = new List<string>(){
-                        "user1" ,
-                        "user2" ,
-                        "user3" ,
-                        "user4" ,
-                        "user5" ,
-                        "user6" ,
-                    };
-                    members.Add( "フロント" );
-
-                    // TODO roomNumberよりわかるメンバーのうち鍵を持っている人の名前を取得 取得できなかった場合はnull(フロント)
-                    string memberHasKey = "user1";
-
-                    JObject replyRequestBody = new JObject();
-                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
-
-                    JArray messages = new JArray();
-
-                    // firstMessage作成
-                    {
-                        JObject firstMessage = new JObject();
-                        firstMessage[ "type" ] = "text";
-                        firstMessage[ "text" ] = 
-                            roomNumber + "の情報です。\n" +
-                            "今鍵を持っているのは" + ( memberHasKey == null ? "フロント" : ( memberHasKey + "さん" ) ) + "です！\n" +
-                            "下のボタンでいつでも鍵を持っている人を切り替えれます！" ; 
-
-                        messages.Add( firstMessage );
-                    }
-
-                    // secondMessage作成
-                    {
-                        JObject secondMessage = new JObject();
-                        secondMessage[ "type" ] = "template";
-                        secondMessage[ "altText" ] = roomNumber + "について";
-                        
-                        JObject template = new JObject();
-                        template[ "type" ] = "carousel";
-
-						// カラムにつくアクションの数は統一しなければならない
-						int actionNumber;
-						if( members.Count % 3 == 0 )
-							actionNumber = 3;
-						else if( members.Count % 2 == 0 )
-							actionNumber = 2;
-						else
-							actionNumber = 1;
-
-                        JArray columns = new JArray();
-                        // 1カラムにアクション数分ボタンを表示
-                        for( int i = 0 ; i < members.Count / actionNumber + ( members.Count % actionNumber == 0 ? 0 : 1 ) ; i++ ){
-                            JObject column = new JObject();
-                            column[ "text" ] = "鍵を持っている人を変更できます";
-                            JArray actions = new JArray();
-
-                            for( int j = i * actionNumber , count = 0 ; j < members.Count && count < actionNumber ; j++ , count++ ){
-                                JObject action = new JObject();
-                                action[ "type" ] = "postback";
-                                action[ "label" ] = members[ j ];
-                                action[ "displayText" ] = members[ j ] + "がカギを持ってます";
-                                action[ "data" ] = "changeHasKey=" + members[j] + "&roomNumber=" + roomNumber;
-                                actions.Add( action );
-                            }
-                            column[ "actions" ] = actions;
-                            columns.Add( column );
-
-                        }
-                        template[ "columns" ] = columns;
-
-                        secondMessage[ "template" ] = template;
-
-                        messages.Add( secondMessage );
-
-                    }
-					replyRequestBody[ "messages" ] = messages;
-                    log.Info( messages.ToString() );
-                    messagingApiReplyQueue.Add( replyRequestBody.ToString() );
-
+                    log.Info( "Show Room Member Start" );
+                    JObject item = new JObject();
+                    item[ "replyToken" ] = replyToken;
+                    item[ "userId" ] = userId;
+                    showRoomMemberQueue.Add( item.ToString() );
                     break;
                 }
 
                 // メイン-管理
                 case "main-admin":{
+                    
+                    // TODO ここ分離
 
                     // TODO 管理者かどうか確認
-                    string userId = firstEvent[ "source" ][ "userId" ].ToString();
                     bool isAdmin = false;
 
                     // 管理者の場合メニュー変更
                     if( isAdmin ){
                         // JObject queueItem = new JObject();
-                        // queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
+                        // queueItem[ "userId" ] = userId;
                         // queueItem[ "menuName" ] = "Schedule Menu";
-                        // messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                        // changeMenuQueue.Add( queueItem.ToString() );
                     }
                     // 管理者でない場合はエラーリプ
                     else {
                         JObject replyRequestBody = new JObject();
-                        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                        replyRequestBody[ "replyToken" ] = replyToken;
                         JArray messages = new JArray();
                         {
                             JObject firstMessage = new JObject();
@@ -275,11 +189,11 @@ public static async Task<HttpResponseMessage> Run(
                 }
                 
                 // メイン-スケジュール
-                case "main-schedule":{
-                    JObject queueItem = new JObject();
-                    queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
-                    queueItem[ "menuName" ] = "Schedule Menu";
-                    messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                case "main-schedule": {
+                    JObject item = new JObject();
+                    item[ "userId" ] = userId;
+                    item[ "menuName" ] = "Schedule Menu";
+                    changeMenuQueue.Add( item.ToString() );                    
                     break;
                 }
 
@@ -305,18 +219,20 @@ public static async Task<HttpResponseMessage> Run(
 
                 // マップ-戻る
                 case "map-back": {
-                    JObject queueItem = new JObject();
-                    queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
-                    queueItem[ "menuName" ] = "Main Menu";
-                    messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                    JObject item = new JObject();
+                    item[ "userId" ] = userId;
+                    item[ "menuName" ] = "Main Menu";
+                    changeMenuQueue.Add( item.ToString() );
                     break;
                 }
 
                 // スケジュール-全体について
                 case "schedule-overall": {
 
+                    // TODO ここ分離
+
                     JObject replyRequestBody = new JObject();
-                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                    replyRequestBody[ "replyToken" ] = replyToken;
                     JArray messages = new JArray();
                     {
                         JObject firstMessage = new JObject();
@@ -359,9 +275,11 @@ public static async Task<HttpResponseMessage> Run(
                 // 1日目の全体スケジュール表示
                 case "firstSchedule" : {
                     
+                    // TODO ここ分離
+
                     // 1日目スケジュール表示
                     JObject replyRequestBody = new JObject();
-                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                    replyRequestBody[ "replyToken" ] = replyToken;
 
                     JArray messages = new JArray();
 
@@ -392,9 +310,12 @@ public static async Task<HttpResponseMessage> Run(
 
                 // 2日目の全体スケジュール表示
                 case "secondSchedule" : {
+
+                    // TODO ここ分離
+
                     // 2日目スケジュール表示
                     JObject replyRequestBody = new JObject();
-                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                    replyRequestBody[ "replyToken" ] = replyToken;
 
                     JArray messages = new JArray();
 
@@ -431,9 +352,11 @@ public static async Task<HttpResponseMessage> Run(
                 // スケジュール-参加者について
                 case "schedule-participant":{
 
+                    // TODO ここ分離
+
                     // 参加者一覧表示
                     JObject replyRequestBody = new JObject();
-                    replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                    replyRequestBody[ "replyToken" ] = replyToken;
 
                     JArray messages = new JArray();
 
@@ -472,22 +395,24 @@ public static async Task<HttpResponseMessage> Run(
                 }
 
                 // スケジュール-戻る
-                case "schedule-back":{
-                    JObject queueItem = new JObject();
-                    queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
-                    queueItem[ "menuName" ] = "Main Menu";
-                    messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                case "schedule-back": {
+                    JObject item = new JObject();
+                    item[ "userId" ] = userId;
+                    item[ "menuName" ] = "Main Menu";
+                    changeMenuQueue.Add( item.ToString() );
                     break;
                 }
 
-                default:
+                default: {
 
                     // 名前選択(行数決定時)
-                    if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "selectedHead" ) ){ 
+                    if( postbackData.StartsWith( "selectedHead" ) ){ 
+
+                        // TODO ここ分離
                         
                         // 名前選択
                         JObject replyRequestBody = new JObject();
-                        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                        replyRequestBody[ "replyToken" ] = replyToken;
 
                         JArray messages = new JArray();
 
@@ -504,7 +429,7 @@ public static async Task<HttpResponseMessage> Run(
                         {
 
                             // TODO selectedHeadからユーザ名一覧を取得する
-                            string selectedHead = firstEvent[ "postback" ][ "data" ].ToString().Substring( "selectedHead=".Length );
+                            string selectedHead = postbackData.Substring( "selectedHead=".Length );
                             List<string> userNames = new List<string>(){
                                 "田中太郎" ,
                                 "田中次郎" ,
@@ -563,15 +488,16 @@ public static async Task<HttpResponseMessage> Run(
                     }
 
                     // 名前決定
-                    else if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "decideUserName" ) ){
+                    else if( postbackData.StartsWith( "decideUserName" ) ){
+
+                        // TODO ここ分離
 
                         // TODO ユーザ名よりわかるレコードにuserIDを登録する　すでに登録されている場合は登録しない
-                        string userId = firstEvent[ "source" ][ "userId" ].ToString();
-                        string userName = firstEvent[ "postback" ][ "data" ].ToString().Substring( "decideUserName=".Length );
+                        string userName = postbackData.Substring( "decideUserName=".Length );
 
                         // 名前選択
                         JObject replyRequestBody = new JObject();
-                        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
+                        replyRequestBody[ "replyToken" ] = replyToken;
 
                         JArray messages = new JArray();
 
@@ -591,52 +517,36 @@ public static async Task<HttpResponseMessage> Run(
                         log.Info( messages.ToString() );
                         messagingApiReplyQueue.Add( replyRequestBody.ToString() );
 
-                        JObject queueItem = new JObject();
-                        queueItem[ "userId" ] = firstEvent[ "source" ][ "userId" ].ToString();
-                        queueItem[ "menuName" ] = "Main Menu";
-                        messagingApiRichMenuQueue.Add( queueItem.ToString() );
+                        // Menuを変更する
+                        {
+                            JObject item = new JObject();
+                            item[ "userId" ] = userId;
+                            item[ "menuName" ] = "Main Menu";
+                            changeMenuQueue.Add( item.ToString() );
+                        }
 
                     }
 
                     // 鍵を持っている人を変更時
-                    else if( firstEvent[ "postback" ][ "data" ].ToString().StartsWith( "changeHasKey" ) ){
-
-                        string[] keyValues = firstEvent[ "postback" ][ "data" ].ToString().Split( '&' );
-                        string userName = keyValues[0].Substring( "changeHasKey=".Length );
+                    else if( postbackData.StartsWith( "changeHasKey" ) ){
+                        string[] keyValues = postbackData.Split( '&' );
+                        string userSeq = keyValues[0].Substring( "changeHasKey=".Length );
                         string roomNumber = keyValues[1].Substring( "roomNumber=".Length );
+                        JObject item = new JObject();
+                        item[ "userSeq" ] = userSeq;
+                        item[ "roomNumber" ] = roomNumber;
+                        item[ "replyToken" ] = replyToken;
 
-                        // TODO roomNumberが同じユーザの鍵を持っているフラグをすべて消す
-
-                        if( !"フロント".Equals( userName ) ){
-                            // TODO userNameからわかるユーザの鍵を持っているフラグを立てる
-                        }
-
-                        JObject replyRequestBody = new JObject();
-                        replyRequestBody[ "replyToken" ] = firstEvent[ "replyToken" ];
-
-                        JArray messages = new JArray();
-
-                        // firstMessage作成
-                        {
-                            JObject firstMessage = new JObject();
-                            firstMessage[ "type" ] = "text";
-                            firstMessage[ "text" ] = 
-                                userName + "さんがカギを持ってるんですね！\n" +
-                                "承知しました！";
-                            messages.Add( firstMessage );
-                        }
-
-                        replyRequestBody[ "messages" ] = messages;
-                        log.Info( messages.ToString() );
-                        messagingApiReplyQueue.Add( replyRequestBody.ToString() );
-
+                        log.Info( "Start Change Having Key User" );
+                        changeHavingKeyUserQueue.Add( item.ToString() );
                     }
 
                     else {
-                        log.Info( "Postback Data is " + firstEvent[ "postback" ][ "data" ].ToString() );
+                        log.Info( "Postback Data is " + postbackData );
                     }
 
                     break;
+                }
 
             }
 
@@ -651,4 +561,5 @@ public static async Task<HttpResponseMessage> Run(
     return request.CreateResponse( HttpStatusCode.OK , "" );
 
 }
+
 ```
